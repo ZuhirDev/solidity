@@ -95,3 +95,10 @@ export async function sellAsset(id: number, quantity: number) {
 
   return await tx.wait();
 }
+
+
+export async function getContractOwner(): Promise<string> {
+  const contract = await getReadOnlyContract();
+  // Llamamos a la variable pública 'owner' definida en tu Solidity
+  return await contract.owner();
+}

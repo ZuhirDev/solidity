@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { connectWallet } from "./blockchain/wallet";
-import { getAllAssets, getMyOwnedAssets, buyAsset, sellAsset } from "./blockchain/assets";
+import { getAllAssets, getMyOwnedAssets, buyAsset, sellAsset, getContractOwner } from "./blockchain/assets";
 import type { Asset, OwnedAsset } from "./blockchain/assets";
 
 // Shadcn UI Components
@@ -24,6 +24,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [isOwner, setIsOwner] = useState(false);
 
   // 🔄 Cargar datos del mercado y del usuario
   const loadData = useCallback(async (userAccount: string) => {
@@ -34,6 +35,7 @@ export default function App() {
 
       if (userAccount) {
         const myOwned = await getMyOwnedAssets();
+        console.log("myown", myOwned)
         setOwnedAssets(myOwned);
       }
     } catch (error: any) {
@@ -49,8 +51,17 @@ export default function App() {
     try {
       const acc = await connectWallet();
       setAccount(acc);
-      toast.success("Wallet conectada correctamente");
-      loadData(acc);
+
+      const ownerAddress = await getContractOwner();
+      const isAdmin = acc.toLowerCase() === ownerAddress.toLowerCase();
+
+      setIsOwner(isAdmin);
+
+      if (isAdmin) {
+        toast.info("Modo Broker activado", { description: "Tienes permisos de administrador." });
+      } else {
+        toast.success("Conectado como Cliente");
+      }
     } catch (error: any) {
       toast.error(error.message || "Error al conectar la wallet");
     }
@@ -64,7 +75,8 @@ export default function App() {
     const id = `buy-${asset.id}`;
     setProcessingId(id);
     try {
-      await buyAsset(Number(asset.id), Number(qty), asset.price);
+      const res = await buyAsset(Number(asset.id), Number(qty), asset.price);
+      console.log("Respouesta", res)
       toast.success(`Inversión de ${qty} ${asset.symbol} completada con éxito`);
       setQuantities(prev => ({ ...prev, [id]: "1" }));
       await loadData(account);
@@ -146,6 +158,16 @@ export default function App() {
   return (
     <div className="min-h-screen bg-background font-sans selection:bg-primary/30">
       <Toaster position="bottom-right"/>
+
+      {/* Pon esto en algún lugar visible de tu UI temporalmente */}
+<div className="p-4 mb-4 rounded-lg border">
+  <p>Wallet conectada: <span className="font-mono text-xs">{account}</span></p>
+  <p>Perfil detectado: 
+    <span className={`ml-2 font-bold ${isOwner ? "text-green-500" : "text-blue-500"}`}>
+      {isOwner ? "BROKER / OWNER" : "CLIENTE / INVERSOR"}
+    </span>
+  </p>
+</div>
 
       <Navbar
         currentTab={currentTab}

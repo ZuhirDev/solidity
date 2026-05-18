@@ -264,3 +264,6 @@ contract AssetRegistry {
 
     receive() external payable {}
 }
+
+
+este es el antiguo. asi que vamos a reescribir. hemos dicho que como broker, no queremos nada relacionado con stock. asi que fuera. como id se utilizara el isin que es unicaco. asi evitamos index. cuando un cliente compra. se ejecuta un asset que registra el activo con el precio que obtiene de la api en tiempo real . nuestro contrato simplemente registra transaccion. queremos que el usuario pueda obtener su portfolio de activos. no vamos a tener un updateprice porque el precio es el que se recibe en la transaccion . no vamos a permitir modificar un asset, ni nombre etc. solo el status. para permitir o no hacer transacciones. hacer una funcion para que  el broker retire sus beneficios de las comisiones que cobra . el cliente puede cmprar y vender un activo. creo que con esto podemos finalizar nuestro contrato que sirve como broker de activos. simulando asi otros brokers reales. asi que haz el  nuevo contrato. todo ordenado, comentado. limpio y profesional.
