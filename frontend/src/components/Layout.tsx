@@ -1,48 +1,38 @@
-import React from "react";
+import { Navbar } from "@/components/Navbar";
 
 interface LayoutProps {
   children: React.ReactNode;
-  title?: string;
-  subtitle?: string;
+  currentTab: string;
+  onTabChange: (value: string) => void;
 }
 
-export function Layout({ children, title, subtitle }: LayoutProps) {
+export function Layout({ children, currentTab, onTabChange }: LayoutProps) {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <div className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 py-10 space-y-10">
-        {/* Page Header (Title/Subtitle) */}
-        {(title || subtitle) && (
-          <div className="text-center space-y-2 animate-in fade-in slide-in-from-top-4 duration-500">
-            {title && (
-              <h2 className="text-4xl lg:text-5xl font-black tracking-tighter uppercase italic">
-                {title.split(' ').map((word, i) => (
-                  <span key={i} className={i === title.split(' ').length - 1 ? "text-primary underline decoration-primary/30 underline-offset-8" : ""}>
-                    {word}{' '}
-                  </span>
-                ))}
-              </h2>
-            )}
-            {subtitle && (
-              <p className="text-muted-foreground font-medium tracking-wide">
-                {subtitle}
-              </p>
-            )}
-          </div>
-        )}
+    <div className="min-h-screen bg-background font-sans selection:bg-primary/30 flex flex-col">
+      <Navbar
+        currentTab={currentTab}
+        onTabChange={onTabChange}
+      />
 
-        {/* Content */}
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-          {children}
-        </div>
-      </div>
-      
-      <footer className="border-t border-white/5 py-10 bg-black/20">
-        <div className="container mx-auto px-4 text-center">
-          <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground">
-            © 2026 AssetRegistry. Soluciones Financieras Seguras en Blockchain.
-          </p>
+      <main className="flex-1">
+        {children}
+      </main>
+
+      <footer className="border-t border-border bg-background text-center">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-foreground">
+              © {new Date().getFullYear()} BrokerRegistry. Soluciones Financieras Seguras en Blockchain.
+            </p>
+            <div className="flex items-center justify-center gap-4 text-foreground">
+              <div className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-[10px] uppercase font-bold tracking-widest">Operativo</span>
+            </div>
+          </div>
         </div>
       </footer>
+
     </div>
   );
 }

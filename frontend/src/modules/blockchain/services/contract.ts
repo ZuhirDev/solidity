@@ -1,6 +1,6 @@
-// blockchain/contract.ts
+
 import { ethers } from "ethers";
-import abi from "../../abi.json";
+import abi from "../../../../abi.json";
 
 const contractAddress = import.meta.env.VITE_CONTRACT_ADDRESS;
 

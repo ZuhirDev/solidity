@@ -1,4 +1,3 @@
-// blockchain/wallet.ts
 
 /**
  * Conecta la wallet del usuario usando MetaMask

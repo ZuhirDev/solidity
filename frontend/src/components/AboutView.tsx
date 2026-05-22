@@ -1,6 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { Badge } from "./ui/badge";
-import { ShieldCheck, Zap, Globe, BarChart3, Lock, Users, Code2, Database } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ShieldCheck, Zap, BarChart3, Lock, Code2, Database, Coins, Layers } from "lucide-react";
 
 export function AboutView() {
   return (
@@ -11,42 +11,41 @@ export function AboutView() {
           Protocolo v1.0.0
         </Badge>
         <h3 className="text-4xl font-black tracking-tighter uppercase italic">
-          Sobre <span className="text-primary underline underline-offset-8 decoration-primary/30">AssetRegistry</span>
+          Sobre <span className="text-primary underline underline-offset-8 decoration-primary/30">BrokerRegistry</span>
         </h3>
         <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
-          Un ecosistema de inversión descentralizado diseñado para la tokenización, compra y venta de activos financieros con transparencia absoluta.
+          Un ledger contable descentralizado basado en un modelo híbrido: operaciones financieras simuladas con liquidación de comisiones reales en la blockchain.
         </p>
       </section>
 
-      {/* Core Features Grid */}
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
-            <Globe size={80} />
+            <Coins size={80} />
           </div>
           <CardHeader>
             <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
               <Zap className="h-5 w-5 text-primary" />
             </div>
-            <CardTitle className="text-xl font-black uppercase tracking-tight">Tokenización Real</CardTitle>
+            <CardTitle className="text-xl font-black uppercase tracking-tight">Modelo Híbrido</CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground text-sm leading-relaxed">
-            Permite la representación digital de fondos, acciones y bonos directamente en la red Ethereum, eliminando la necesidad de intermediarios tradicionales.
+            Combina la simulación de precios y volúmenes de activos financieros internacionales (vía ISIN/Ticker) con la recaudación inmutable de comisiones de corretaje reales en Ether.
           </CardContent>
         </Card>
 
         <Card className="border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
-            <Lock size={80} />
+            <Layers size={80} />
           </div>
           <CardHeader>
             <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
-              <ShieldCheck className="h-5 w-5 text-primary" />
+              <Database className="h-5 w-5 text-primary" />
             </div>
-            <CardTitle className="text-xl font-black uppercase tracking-tight">Seguridad Bancaria</CardTitle>
+            <CardTitle className="text-xl font-black uppercase tracking-tight">Ultra-Eficiencia en Gas</CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground text-sm leading-relaxed">
-            Implementa el patrón de diseño <strong>Checks-Effects-Interactions</strong> para prevenir ataques de reentrada y garantizar que los fondos estén siempre seguros.
+            Al no emitir ni custodiar tokens ERC-20 complejos, el contrato almacena únicamente punteros contables y balances indexados, abaratando los costes de red al mínimo absoluto.
           </CardContent>
         </Card>
 
@@ -61,27 +60,26 @@ export function AboutView() {
             <CardTitle className="text-xl font-black uppercase tracking-tight">Auditoría On-Chain</CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground text-sm leading-relaxed">
-            Cada operación genera un evento inmutable en la blockchain, permitiendo una trazabilidad total y auditoría en tiempo real para todos los participantes.
+            Cada orden de compra o venta dispara eventos criptográficos indexados. Esto permite reconstruir carteras e historiales de transacciones directamente desde el bloque sin bases de datos externas.
           </CardContent>
         </Card>
 
         <Card className="border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
-            <Users size={80} />
+            <Lock size={80} />
           </div>
           <CardHeader>
             <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
-              <Code2 className="h-5 w-5 text-primary" />
+              <ShieldCheck className="h-5 w-5 text-primary" />
             </div>
-            <CardTitle className="text-xl font-black uppercase tracking-tight">Trading Directo</CardTitle>
+            <CardTitle className="text-xl font-black uppercase tracking-tight">Gestión No Custodia</CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground text-sm leading-relaxed">
-            Motor de intercambio directo mediante Ether. Los usuarios pueden comprar activos al contrato y liquidarlos instantáneamente según el precio de mercado.
+            El motor matemático calcula la tasa del broker basada en puntos básicos (BPS) y exige únicamente el equivalente exacto en Wei, manteniendo los fondos del usuario seguros en su MetaMask.
           </CardContent>
         </Card>
       </div>
 
-      {/* Technical Specs */}
       <section className="space-y-6 pt-6">
         <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary/60 text-center">Especificaciones Técnicas</h4>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -93,12 +91,12 @@ export function AboutView() {
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-primary/40" />
             <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Seguridad</span>
-            <span className="text-xs font-black italic uppercase">Patrón CEI</span>
+            <span className="text-xs font-black uppercase">Retiros CEI</span>
           </div>
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center gap-2">
             <Code2 className="h-5 w-5 text-primary/40" />
             <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Network</span>
-            <span className="text-xs font-black uppercase italic">Ethereum VM</span>
+            <span className="text-xs font-black uppercase italic">Sepolia Testnet</span>
           </div>
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center gap-2">
             <Lock className="h-5 w-5 text-primary/40" />
@@ -107,13 +105,6 @@ export function AboutView() {
           </div>
         </div>
       </section>
-
-      {/* Academic Warning */}
-      <footer className="p-6 rounded-[32px] bg-primary/5 border border-primary/10 text-center">
-        <p className="text-xs font-bold text-primary italic uppercase tracking-wider">
-          ⚠️ Este proyecto es de carácter académico y no está destinado a producción ni uso financiero real.
-        </p>
-      </footer>
     </div>
   );
 }
