@@ -2,81 +2,72 @@
 pragma solidity ^0.8.20;
 
 /**
- * @title AssetRegistry
- * @author Zuhir El Haouzy Amrani
- * @notice Sistema avanzado de gestión de activos financieros tokenizados.
- * Este contrato implementa lógica de negocio financiera eliminando intermediarios,
- * utilizando modificadores de seguridad, el patrón Checks-Effects-Interactions 
- * y validaciones de datos para garantizar la integridad del fondo.
+ * @title BrokerRegistry
+ * @author 
+ * @notice Contrato que actúa como un libro contable para registrar operaciones financieras.
+ * Monitorea el volumen global de transacciones, gestiona un portafolio e indexa comisiones exactas para el admin.
  */
-contract AssetRegistry {
+contract BrokerRegistry {
 
     // ==========================================
     // VARIABLES GLOBALES
     // ==========================================
-    
-    address public owner; 
-    uint256 public assetCount;
-    
+
+    address public owner;
+    uint256 public commissionPercentage;     // En puntos básicos (ej: 50 = 0.5%)
+    uint256 public totalCommissionsCollected; // Fondos acumulados legítimos del administrador
+    uint256 public totalTrades;               // NUEVO: Contador global e histórico de todas las operaciones ejecutadas
+
+    // ==========================================
+    // ESTRUCTURAS DE DATOS (STRUCTS)
+    // ==========================================
+
     /**
-     * @notice Contador total de operaciones realizadas en la plataforma.
-     * @dev Mejora Opcional 3: Tracking de volumen de trading.
+     * @notice Registro individual de una operación financiera simulada.
      */
-    uint256 public totalTrades;
-
-    // ==========================================
-    // STRUCTS
-    // ==========================================
-
-    struct Asset {
-        uint256 id;
-        string name;
-        string symbol;
-        uint256 price;      
-        uint256 stock;      
-        bool isActive;      
-        uint256 createdAt;  
-        uint256 updatedAt;  
-        address createdBy;  
+    struct Transaction {
+        string isin;
+        string opType; // "BUY" o "SELL"
+        uint256 amount;
+        uint256 price;
+        uint256 commissionPaid;
+        uint256 timestamp;
     }
 
     // ==========================================
-    // MAPPINGS
+    // MAPPINGS (ESTADO GLOBAL)
     // ==========================================
 
-    mapping(uint256 => Asset) public assets;
-    mapping(address => mapping(uint256 => uint256)) public portfolios;
+    // Historial cronológico de operaciones por usuario
+    mapping(address => Transaction[]) private transactionHistory;
+
+    // Portafolio: Usuario => ISIN => Cantidad acumulada
+    mapping(address => mapping(string => uint256)) private portfolios;
+
+    // Índice auxiliar de ISINs por usuario
+    mapping(address => string[]) private userIsins;
+
+    // Control interno para evitar duplicados de ISINs
+    mapping(address => mapping(string => bool)) private isIsinTracked;
 
     // ==========================================
-    // EVENTOS
+    // EVENTOS (EVENTS)
     // ==========================================
 
-    event AssetAdded(uint256 indexed assetId, string name, uint256 price, uint256 timestamp);
-    event AssetUpdated(uint256 indexed assetId, uint256 newStock, uint256 timestamp);
-    event PriceUpdated(uint256 indexed assetId, uint256 newPrice, uint256 timestamp);
-    event AssetStatusChanged(uint256 indexed assetId, bool isActive, uint256 timestamp);
-    event TradeExecuted(address indexed user, uint256 indexed assetId, uint256 quantity, bool isBuy, uint256 timestamp);
-    event FundsWithdrawn(address indexed admin, uint256 amount, uint256 timestamp);
+    event AssetPurchased(address indexed user, string isin, uint256 amount, uint256 price, uint256 commission);
+    event AssetSold(address indexed user, string isin, uint256 amount, uint256 price, uint256 commission);
+    event CommissionChanged(uint256 oldPercentage, uint256 newPercentage);
+    event EarningsWithdrawn(address indexed owner, uint256 amount);
 
     // ==========================================
-    // MODIFIADORES
+    // MODIFICADORES (MODIFIERS)
     // ==========================================
 
     /**
-     * @dev Restringe el acceso al administrador.
+     * @notice Restringe funciones exclusivamente al administrador del contrato.
      */
     modifier onlyOwner() {
-        require(msg.sender == owner, "Error: Solo el administrador puede ejecutar esta accion.");
-        _;
-    }
-
-    /**
-     * @dev Mejora Opcional 2: Verifica que el activo exista antes de operar.
-     * @param _assetId ID del activo a verificar.
-     */
-    modifier assetExists(uint256 _assetId) {
-        require(_assetId > 0 && _assetId <= assetCount, "Error: El activo especificado no existe.");
-        require(assets[_assetId].id != 0, "Error: Datos de activo no encontrados.");
+        require(msg.sender == owner, "Solo el owner puede ejecutar esta accion");
         _;
     }
 
@@ -84,141 +75,102 @@ contract AssetRegistry {
     // CONSTRUCTOR
     // ==========================================
 
-    constructor() {
+    /**
+     * @notice Inicializa el contrato estableciendo el owner y la comisión inicial.
+     */
+    constructor(uint256 _initialCommissionPercentage) {
         owner = msg.sender;
+        commissionPercentage = _initialCommissionPercentage;
+        totalTrades = 0;
     }
 
     // ==========================================
-    // FUNCIONES ADMINISTRATIVAS
+    // FUNCIONES ADMINISTRATIVAS (OWNER)
     // ==========================================
 
     /**
-     * @notice Registra un nuevo activo financiero.
-     * @dev Mejora Opcional 1: Validacion de precio y stock > 0.
-     * @param _name Nombre del activo.
-     * @param _symbol Simbolo ticker.
-     * @param _price Precio en Wei.
-     * @param _initialStock Unidades iniciales.
+     * @notice Actualiza la comisión global del broker en puntos básicos.
      */
-    function addAsset(string memory _name, string memory _symbol, uint256 _price, uint256 _initialStock) public onlyOwner {
-        require(_price > 0, "Error: El precio debe ser mayor a 0.");
-        require(_initialStock > 0, "Error: El stock inicial debe ser mayor a 0.");
-
-        assetCount++;
-        assets[assetCount] = Asset({
-            id: assetCount,
-            name: _name,
-            symbol: _symbol,
-            price: _price,
-            stock: _initialStock,
-            isActive: true,
-            createdAt: block.timestamp,
-            updatedAt: block.timestamp,
-            createdBy: msg.sender
-        });
-
-        emit AssetAdded(assetCount, _name, _price, block.timestamp);
+    function setCommissionPercentage(uint256 _newPercentage) external onlyOwner {
+        emit CommissionChanged(commissionPercentage, _newPercentage);
+        commissionPercentage = _newPercentage;
     }
 
     /**
-     * @notice Actualiza el precio de un activo.
-     * @param _assetId ID del activo.
-     * @param _newPrice Nuevo precio (debe ser > 0).
+     * @notice Retira todas las ganancias acumuladas por comisiones.
      */
-    function updatePrice(uint256 _assetId, uint256 _newPrice) public onlyOwner assetExists(_assetId) {
-        require(_newPrice > 0, "Error: El nuevo precio debe ser mayor a 0.");
+    function withdrawEarnings() external onlyOwner {
+        uint256 balanceToWithdraw = totalCommissionsCollected;
+        require(balanceToWithdraw > 0, "No hay ganancias para retirar");
+
+        totalCommissionsCollected = 0; 
         
-        assets[_assetId].price = _newPrice;
-        assets[_assetId].updatedAt = block.timestamp;
-
-        emit PriceUpdated(_assetId, _newPrice, block.timestamp);
-    }
-
-    /**
-     * @notice Modifica el stock disponible.
-     * @param _assetId ID del activo.
-     * @param _newStock Nueva cantidad disponible.
-     */
-    function updateStock(uint256 _assetId, uint256 _newStock) public onlyOwner assetExists(_assetId) {
-        assets[_assetId].stock = _newStock;
-        assets[_assetId].updatedAt = block.timestamp;
-
-        emit AssetUpdated(_assetId, _newStock, block.timestamp);
-    }
-
-    /**
-     * @notice Activa o pausa la negociacion de un activo.
-     * @param _assetId ID del activo.
-     */
-    function toggleAssetStatus(uint256 _assetId) public onlyOwner assetExists(_assetId) {
-        assets[_assetId].isActive = !assets[_assetId].isActive;
-        assets[_assetId].updatedAt = block.timestamp;
-
-        emit AssetStatusChanged(_assetId, assets[_assetId].isActive, block.timestamp);
-    }
-
-    /**
-     * @notice Retira los fondos de Ether del contrato.
-     */
-    function withdrawFunds() public onlyOwner {
-        uint256 balance = address(this).balance;
-        require(balance > 0, "Error: No hay fondos disponibles.");
-
-        (bool success, ) = payable(owner).call{value: balance}("");
-        require(success, "Error: La transferencia ha fallado.");
-
-        emit FundsWithdrawn(owner, balance, block.timestamp);
+        (bool success, ) = payable(owner).call{value: balanceToWithdraw}("");
+        require(success, "Fallo en la transferencia de ganancias");
+        
+        emit EarningsWithdrawn(owner, balanceToWithdraw);
     }
 
     // ==========================================
-    // FUNCIONES TRANSACCIONALES
+    // FUNCIONES DE NEGOCIACIÓN (USUARIOS)
     // ==========================================
 
     /**
-     * @notice Compra unidades de un activo enviando Ether.
-     * @dev Mejora Opcional 5: Validacion de cantidad > 0.
-     * @param _assetId ID del activo.
-     * @param _quantity Unidades a adquirir.
+     * @notice Ejecuta una compra de activos financieros.
      */
-    function buyAsset(uint256 _assetId, uint256 _quantity) public payable assetExists(_assetId) {
-        require(_quantity > 0, "Error: La cantidad debe ser mayor a 0.");
-        
-        Asset storage asset = assets[_assetId];
-        require(asset.isActive, "Error: Activo pausado.");
-        require(asset.stock >= _quantity, "Error: Stock insuficiente.");
-        require(msg.value == asset.price * _quantity, "Error: Pago incorrecto.");
+    function buyAsset(string calldata _isin, uint256 _amount, uint256 _price) external payable {
+        uint256 totalVolume = _amount * _price;
+        uint256 requiredCommission = (totalVolume * commissionPercentage) / 10000;
 
-        // Efectos
-        asset.stock -= _quantity;
-        portfolios[msg.sender][_assetId] += _quantity;
-        totalTrades++; // Incremento de volumen global
+        require(msg.value == requiredCommission, "Debe enviar la comision exacta en ETH");
 
-        emit TradeExecuted(msg.sender, _assetId, _quantity, true, block.timestamp);
-    }
+        portfolios[msg.sender][_isin] += _amount;
 
-    /**
-     * @notice Vende unidades de un activo y recibe Ether.
-     * @dev Aplica Checks-Effects-Interactions.
-     * @param _assetId ID del activo.
-     * @param _quantity Unidades a vender.
-     */
-    function sellAsset(uint256 _assetId, uint256 _quantity) public assetExists(_assetId) {
-        require(_quantity > 0, "Error: La cantidad debe ser mayor a 0.");
-        require(portfolios[msg.sender][_assetId] >= _quantity, "Error: Balance insuficiente.");
-        
-        uint256 payout = assets[_assetId].price * _quantity;
-        require(address(this).balance >= payout, "Error: Liquidez insuficiente en el contrato.");
+        if (!isIsinTracked[msg.sender][_isin]) {
+            userIsins[msg.sender].push(_isin);
+            isIsinTracked[msg.sender][_isin] = true;
+        }
 
-        // Efectos
-        portfolios[msg.sender][_assetId] -= _quantity;
-        assets[_assetId].stock += _quantity;
+        totalCommissionsCollected += msg.value;
         totalTrades++;
 
-        // Interaccion
-        (bool success, ) = payable(msg.sender).call{value: payout}("");
-        require(success, "Error: Fallo en el pago.");
+        transactionHistory[msg.sender].push(Transaction({
+            isin: _isin,
+            opType: "BUY",
+            amount: _amount,
+            price: _price,
+            commissionPaid: msg.value,
+            timestamp: block.timestamp
+        }));
 
-        emit TradeExecuted(msg.sender, _assetId, _quantity, false, block.timestamp);
+        emit AssetPurchased(msg.sender, _isin, _amount, _price, msg.value);
+    }
+
+    /**
+     * @notice Ejecuta una venta de activos financieros.
+     */
+    function sellAsset(string calldata _isin, uint256 _amount, uint256 _price) external payable {
+        require(portfolios[msg.sender][_isin] >= _amount, "No tienes suficientes activos para vender");
+
+        uint256 totalVolume = _amount * _price;
+        uint256 requiredCommission = (totalVolume * commissionPercentage) / 10000;
+
+        require(msg.value == requiredCommission, "Debe enviar la comision exacta en ETH");
+
+        portfolios[msg.sender][_isin] -= _amount;
+        totalCommissionsCollected += msg.value;
+        totalTrades++;
+
+        transactionHistory[msg.sender].push(Transaction({
+            isin: _isin,
+            opType: "SELL",
+            amount: _amount,
+            price: _price,
+            commissionPaid: msg.value,
+            timestamp: block.timestamp
+        }));
+
+        emit AssetSold(msg.sender, _isin, _amount, _price, msg.value);
     }
 
     // ==========================================
@@ -226,41 +178,34 @@ contract AssetRegistry {
     // ==========================================
 
     /**
-     * @notice Consulta el balance del usuario para un activo.
-     * @param _assetId ID del activo.
-     * @return Cantidad de unidades en posesion.
+     * @notice Devuelve el balance de un activo específico para un usuario.
      */
-    function getMyBalance(uint256 _assetId) public view returns (uint256) {
-        return portfolios[msg.sender][_assetId];
+    function getAssetBalance(address _user, string calldata _isin) external view returns (uint256) {
+        return portfolios[_user][_isin];
     }
 
     /**
-     * @notice Retorna los datos completos de un activo.
-     * @param _assetId ID del activo.
-     * @return Estructura completa del activo.
+     * @notice Devuelve todos los ISINs registrados en el portafolio del usuario.
      */
-    function getAsset(uint256 _assetId) public view assetExists(_assetId) returns (Asset memory) {
-        return assets[_assetId];
+    function getUserPortfolioIsins(address _user) external view returns (string[] memory) {
+        return userIsins[_user];
     }
 
     /**
-     * @notice Consulta la liquidez total en Ether del contrato.
-     * @return balance Balance total en Wei (Mejora Opcional 4).
+     * @notice Devuelve el historial completo de transacciones de un usuario.
      */
-    function getContractBalance() public view returns (uint256 balance) {
-        return address(this).balance;
-    }
-
-    /**
-     * @notice Consulta balance de terceros (auditoria).
-     */
-    function getPortfolioBalance(address _user, uint256 _assetId) public view returns (uint256) {
-        return portfolios[_user][_assetId];
+    function getTransactionHistory(address _user) external view returns (Transaction[] memory) {
+        return transactionHistory[_user];
     }
 
     // ==========================================
-    // RECEPCIÓN DE ETHER
+    // RECEIVER (INYECCIÓN DE LIQUIDEZ EXTERNA)
     // ==========================================
 
-    receive() external payable {}
+    /**
+     * @notice Permite recibir ETH directamente en el contrato.
+     */
+    receive() external payable {
+        totalCommissionsCollected += msg.value; 
+    }
 }
